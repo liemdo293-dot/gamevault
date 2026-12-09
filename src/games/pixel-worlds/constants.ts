@@ -1,0 +1,14 @@
+export const TILE = 16
+export const CHUNK = 32
+export const CHUNK_PX = TILE * CHUNK
+export const WORLD_W = 1536 // tiles
+export const WORLD_H = 224 // tiles
+export const CHUNKS_X = WORLD_W / CHUNK
+export const CHUNKS_Y = WORLD_H / CHUNK
+export const SURFACE = 72
+export const SEA_LEVEL = 80
+export const DEEP_LEVEL = 125
+export const CRYSTAL_LEVEL = 155
+export const DAY_LENGTH = 480 // seconds for a full day/night cycle
+export const REACH = 5.5 // tiles
+export const SAVE_VERSION = 1
