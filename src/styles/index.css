@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@custom-variant light (&:where(.light, .light *));
+
+@theme {
+  --color-bg: var(--gv-bg);
+  --color-bg2: var(--gv-bg2);
+  --color-card: var(--gv-card);
+  --color-card2: var(--gv-card2);
+  --color-line: var(--gv-line);
+  --color-accent: var(--gv-accent);
+  --color-accent2: var(--gv-accent2);
+  --color-fg: var(--gv-fg);
+  --color-muted: var(--gv-muted);
+  --color-good: #3ddc97;
+  --color-warn: #ffb547;
+  --color-bad: #ff5c7a;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+:root {
+  --gv-bg: #090b12;
+  --gv-bg2: #101421;
+  --gv-card: #151b2b;
+  --gv-card2: #1b2236;
+  --gv-line: rgb(255 255 255 / 0.07);
+  --gv-accent: #8065ff;
+  --gv-accent2: #31b8ff;
+  --gv-fg: #f5f6ff;
+  --gv-muted: #939bb2;
+  --gv-glass: rgb(21 27 43 / 0.72);
+  color-scheme: dark;
+}
+
+:root.light {
+  --gv-bg: #eef0f7;
+  --gv-bg2: #e4e7f2;
+  --gv-card: #ffffff;
+  --gv-card2: #f3f4fa;
+  --gv-line: rgb(15 20 40 / 0.09);
+  --gv-fg: #141827;
+  --gv-muted: #5d6680;
+  --gv-glass: rgb(255 255 255 / 0.75);
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--gv-bg);
+  color: var(--gv-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--gv-accent) 45%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--gv-muted) 35%, transparent) transparent;
+}
+
+.glass {
+  background: var(--gv-glass);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.glow {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gv-accent) 40%, transparent),
+    0 8px 32px -8px color-mix(in srgb, var(--gv-accent) 55%, transparent);
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, var(--gv-accent), var(--gv-accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-accent-gradient {
+  background: linear-gradient(135deg, var(--gv-accent), var(--gv-accent2));
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.no-anim *,
+.no-anim *::before,
+.no-anim *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.game-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--gv-card) 25%, var(--gv-card2) 50%, var(--gv-card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
