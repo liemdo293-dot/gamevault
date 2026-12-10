@@ -183,15 +183,16 @@ function GameView({ save, onExit }: { save: WorldSave; onExit: () => void }) {
     const g = gameRef.current
     if (!g) return
     if (e.pointerType === 'mouse') {
-      g.tapAt(e.clientX, e.clientY)
+      // left click on a free tile with a block in hand places it; right click always places
+      const placed = g.tapAt(e.clientX, e.clientY, e.button === 0)
       if (e.button === 2) g.input.pressPlace()
-      else if (e.button === 0) {
+      else if (e.button === 0 && !placed) {
         const t = g.screenToTile(e.clientX, e.clientY)
         const enemy = g.enemies.find((en) => Math.abs(en.cx / TILE - (t.x + 0.5)) < 1.2 && Math.abs(en.cy / TILE - (t.y + 0.5)) < 1.5)
         if (enemy) g.input.pressAttack()
         else g.input.mineHeld = true
       }
-    } else g.tapAt(e.clientX, e.clientY)
+    } else g.tapAt(e.clientX, e.clientY, true)
   }
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.pointerType === 'mouse') gameRef.current?.tapAt(e.clientX, e.clientY)

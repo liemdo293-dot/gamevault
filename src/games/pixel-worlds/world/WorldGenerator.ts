@@ -96,9 +96,16 @@ export class WorldGenerator {
       return [T.AIR, bg]
     }
 
+    // clay pockets in the dirt layer
+    if (fg === T.DIRT && depth > 2 && noise2(x / 5, y / 3, s + 53) > 0.8) return [T.CLAY, bg]
     // ores
     if (fg === T.STONE || fg === T.DEEPSTONE || fg === T.SANDSTONE) {
+      // marble veins in the middle stone layer
+      if (fg === T.STONE && depth > 25 && fbm2(x / 16, y / 9, s + 51) > 0.7) return [T.MARBLE, bg === T.W_STONE ? T.W_MARBLE : bg]
+      // rare cobalt deep down
+      if (y > DEEP_LEVEL + 6 && noise2(x / 3, y / 3, s + 47) > 0.9) return [T.COBALT, bg]
       if (crystal) {
+        if (noise2(x / 5, y / 5, s + 45) > 0.86) return [T.GLOW_CRYSTAL, bg]
         if (noise2(x / 4, y / 4, s + 41) > 0.8) return [T.AMETHYST, bg]
         if (noise2(x / 6, y / 6, s + 43) > 0.72) return [T.CRYSTAL, bg]
       }
@@ -186,17 +193,69 @@ export class WorldGenerator {
             if (r < 0.28) c.fg[i] = T.TALLGRASS
             else if (r < 0.34) c.fg[i] = T.FLOWER_R
             else if (r < 0.4) c.fg[i] = T.FLOWER_Y
+            else if (r < 0.46) c.fg[i] = T.FERN
+            else if (r < 0.47) c.fg[i] = T.GLOW_FLOWER
           } else if (b === 'snow' && r < 0.12) c.fg[i] = T.SNOW_BUSH
+          else if (b === 'snow' && r < 0.16) c.fg[i] = T.BLUEBELL
           else if (b === 'desert' && r < 0.06) c.fg[i] = T.DEADBUSH
           else if (b === 'mushroom' && r < 0.25) c.fg[i] = T.GLOWSHROOM
+          else if (b === 'mushroom' && r < 0.33) c.fg[i] = T.RED_MUSHROOM
         } else if (y > h + 4 && c.bg[i]) {
-          if (isCrystalZone(this.seed, x, y) && r < 0.12) c.fg[i] = T.CRYSTAL
+          const r2 = rand2(x, y, this.seed + 313)
+          const solidBelow = below !== T.CRYSTAL && below !== T.GLOWSHROOM && below !== T.STALAG
+          if (y > h + 14 && solidBelow && r2 < 0.008) c.fg[i] = T.TREASURE
+          else if (isCrystalZone(this.seed, x, y) && r < 0.12) c.fg[i] = T.CRYSTAL
+          else if (isCrystalZone(this.seed, x, y) && r < 0.22) c.fg[i] = T.CRYSTAL_SHARD
           else if ((b === 'mushroom' || y > DEEP_LEVEL) && r < 0.07) c.fg[i] = T.GLOWSHROOM
+          else if (b === 'mushroom' && r < 0.1) c.fg[i] = T.RED_MUSHROOM
+          else if (y > DEEP_LEVEL && r < 0.085) c.fg[i] = T.GLOW_FLOWER
           else if (r < 0.04) c.fg[i] = T.STALAG
         }
       }
     }
+    this.abandonedMine(c)
     return c
+  }
+
+  /**
+   * Small abandoned mine shaft, fully contained in one chunk so it is generated
+   * identically no matter in which order chunks load (seed-reproducible).
+   */
+  private abandonedMine(c: Chunk) {
+    const s = this.seed
+    if (rand2(c.cx, c.cy, s + 501) > 0.22) return
+    const x0 = c.cx * CHUNK
+    const y0 = c.cy * CHUNK
+    const len = 14 + Math.floor(rand2(c.cx, c.cy, s + 502) * 10)
+    const lx0 = 2 + Math.floor(rand2(c.cx, c.cy, s + 503) * (CHUNK - len - 4))
+    const floor = 8 + Math.floor(rand2(c.cx, c.cy, s + 504) * 18) // local y of the floor
+    const wx = x0 + lx0
+    const surf = Math.max(this.height(Math.min(WORLD_W - 1, wx)), this.height(Math.min(WORLD_W - 1, wx + len)))
+    // only well below the surface and outside crystal caverns
+    if (y0 + floor - 4 < surf + 16 || isCrystalZone(s, wx, y0 + floor) || y0 + floor >= WORLD_H - 4) return
+    const at = (lx: number, ly: number) => ly * CHUNK + lx
+    for (let lx = lx0; lx < lx0 + len; lx++) {
+      for (let ly = floor - 3; ly < floor; ly++) {
+        c.fg[at(lx, ly)] = T.AIR
+        c.bg[at(lx, ly)] = T.W_MINE
+      }
+      // floor planks with gaps from decay
+      if (rand2(x0 + lx, y0 + floor, s + 505) > 0.15) c.fg[at(lx, floor)] = T.PLANKS_DARK
+      // ceiling beam every 5 tiles plus supports
+      if ((lx - lx0) % 5 === 0) {
+        c.fg[at(lx, floor - 3)] = T.MINE_SUPPORT
+        c.fg[at(lx, floor - 2)] = T.MINE_SUPPORT
+        c.fg[at(lx, floor - 1)] = T.MINE_SUPPORT
+      } else if ((lx - lx0) % 5 === 2 && rand2(x0 + lx, y0, s + 506) < 0.35) c.fg[at(lx, floor - 2)] = T.TORCH
+      else if (rand2(x0 + lx, y0 + floor, s + 507) < 0.12) c.fg[at(lx, floor - 1)] = T.STALAG
+    }
+    // a treasure chest at the end of the shaft, sometimes a rail cart of ore
+    c.fg[at(lx0 + len - 2, floor - 1)] = T.TREASURE
+    c.fg[at(lx0 + len - 2, floor)] = T.PLANKS_DARK
+    if (rand2(c.cx, c.cy, s + 508) < 0.5) {
+      const ore = [T.COAL, T.COPPER, T.IRON][Math.floor(rand2(c.cx, c.cy, s + 509) * 3)]
+      for (let k = 0; k < 3; k++) if (lx0 + len + k < CHUNK) c.fg[at(lx0 + len + k, floor - 1)] = ore
+    }
   }
 
   spawnPoint(): { x: number; y: number } {
