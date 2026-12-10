@@ -12,13 +12,13 @@ import { drawPlayer } from './player/PlayerAnimations'
 import { Lighting } from './render/Lighting'
 import { Minimap } from './render/Minimap'
 import { Renderer } from './render/Renderer'
-import { canPlace, CONSTRUCTION, place } from './systems/Building'
+import { canPlace, CONSTRUCTION, place, SOFT_PLANTS } from './systems/Building'
 import { swing, trySpawn } from './systems/Combat'
 import { craft, type Recipe } from './systems/Crafting'
 import { clockString, daylight, isNight } from './systems/DayNight'
 import { Inventory, type Slot } from './systems/Inventory'
 import { ITEMS } from './systems/Items'
-import { miningTime, tileDrops, wallMiningTime } from './systems/Mining'
+import { miningTime, tileDrops, treasureLoot, wallMiningTime } from './systems/Mining'
 import { saveWorld, type WorldSave, type WorldStats } from './systems/SaveSystem'
 import { BIOMES, type SurfaceBiome } from './world/Biomes'
 import { T, tileDef } from './world/Tiles'
@@ -156,10 +156,18 @@ export class Game {
     }
   }
 
+  private nearTile(id: number, r = 4): { x: number; y: number } | null {
+    for (let y = this.pty - r; y <= this.pty + r; y++) for (let x = this.ptx - r; x <= this.ptx + r; x++) if (this.world.fg(x, y) === id) return { x, y }
+    return null
+  }
+
   nearWorkbench(): boolean {
-    const r = 4
-    for (let y = this.pty - r; y <= this.pty + r; y++) for (let x = this.ptx - r; x <= this.ptx + r; x++) if (this.world.fg(x, y) === T.TABLE) return true
-    return false
+    return !!this.nearTile(T.TABLE)
+  }
+
+  /** Crafting stations within 4 tiles. */
+  stations() {
+    return { workbench: this.nearWorkbench(), furnace: !!this.nearTile(T.FURNACE) }
   }
 
   inReach(x: number, y: number) {
@@ -175,13 +183,49 @@ export class Game {
     return { x: Math.floor(wx / TILE), y: Math.floor(wy / TILE) }
   }
 
-  tapAt(clientX: number, clientY: number) {
+  /**
+   * Selects the tapped tile. With placeTap, tapping a free tile while holding a
+   * block places it right there (touch: tap = place, mouse: left click on air).
+   * Returns true when a placement was queued.
+   */
+  tapAt(clientX: number, clientY: number, placeTap = false): boolean {
     const t = this.screenToTile(clientX, clientY)
     if (this.inReach(t.x, t.y)) {
       this.selected = t
       // face the tapped tile
       this.player.facing = t.x + 0.5 >= this.player.cx / TILE ? 1 : -1
+      const def = this.held ? ITEMS[this.held] : undefined
+      if (placeTap && def && (def.place !== undefined || def.wall !== undefined) && canPlace(this.world, this.player, this.held!, t.x, t.y)) {
+        this.input.pressPlace()
+        return true
+      }
     } else this.selected = null
+    return false
+  }
+
+  /** Puts items straight into the inventory; whatever does not fit is dropped (never lost). */
+  private collect(item: string, count: number, x: number, y: number) {
+    const left = this.inv.add(item, count)
+    if (left < count && !this.stats.resources.includes(item)) {
+      this.stats.resources.push(item)
+      this.setMax('pw_resources', this.stats.resources.length)
+    }
+    if (left > 0) {
+      this.give(item, left, x, y)
+      this.hooks.onMessage('Inventar voll – Gegenstände liegen am Boden.')
+    }
+  }
+
+  private openTreasure(x: number, y: number) {
+    const depth = y - this.world.gen.height(Math.max(0, Math.min(WORLD_W - 1, x)))
+    const loot = treasureLoot(this.world.seed, x, y, depth)
+    for (const [item, n] of loot) this.collect(item, n, x * TILE + 4, y * TILE + 4)
+    this.world.setFg(x, y, T.AIR)
+    this.particles.burst(x * TILE + 8, y * TILE + 8, 18, ['#ffd35c', '#fff3b0', '#ffffff'], 120, -40)
+    playSound('levelup')
+    this.hooks.onMessage('Schatztruhe: ' + loot.map(([i, n]) => `${n}× ${ITEMS[i]?.name ?? i}`).join(', '))
+    this.addCounter('pw_mined', 1)
+    this.emitHud()
   }
 
   /** Target for mining: tapped tile, else first non-air tile along the aim direction. */
@@ -225,7 +269,7 @@ export class Game {
 
   // ---------- actions ----------
   craft(rec: Recipe) {
-    if (craft(this.inv, rec, this.nearWorkbench())) {
+    if (craft(this.inv, rec, this.stations())) {
       playSound('pop')
       this.emitHud()
       return true
@@ -251,8 +295,9 @@ export class Game {
 
   private breakTile(x: number, y: number) {
     const id = this.world.fg(x, y)
+    if (id === T.TREASURE) return this.openTreasure(x, y)
     const def = tileDef(id)
-    for (const [item, n] of tileDrops(id)) this.give(item, n, x * TILE + 4, y * TILE + 4)
+    for (const [item, n] of tileDrops(id)) this.collect(item, n, x * TILE + 4, y * TILE + 4)
     this.world.setFg(x, y, T.AIR)
     this.particles.burst(x * TILE + 8, y * TILE + 8, 10, [def.color, '#00000055'], 80)
     playSound('pop')
@@ -264,6 +309,7 @@ export class Game {
     if (tileDef(above).needsGround) this.breakTile(x, y - 1)
     // trees: break connected logs above for a satisfying chop
     if ((id === T.LOG || id === T.CACTUS || id === T.SHROOM_STEM) && (above === id)) this.breakTile(x, y - 1)
+    this.emitHud()
   }
 
   private consume(slotIndex: number) {
@@ -287,6 +333,8 @@ export class Game {
       for (let y = this.pty - 2; y <= this.pty + 2; y++) for (let x = this.ptx - 2; x <= this.ptx + 2; x++) if (this.world.fg(x, y) === id) return { x, y }
       return null
     }
+    const chest = near(T.TREASURE)
+    if (chest) return this.openTreasure(chest.x, chest.y)
     const bed = near(T.BED)
     if (bed) {
       this.spawn = { x: bed.x * TILE, y: (bed.y - 1) * TILE - 12 }
@@ -298,7 +346,7 @@ export class Game {
       playSound('levelup')
       return
     }
-    if (near(T.TABLE)) {
+    if (near(T.TABLE) || near(T.FURNACE)) {
       this.hooks.onOpenCrafting()
       return
     }
@@ -393,9 +441,12 @@ export class Game {
         else if (item && (def?.place !== undefined || def?.wall !== undefined)) {
           const t = this.placeTarget()
           if (t) {
+            // grass tufts and ferns make way (and drop) instead of being silently overwritten
+            if (def.place !== undefined && SOFT_PLANTS.has(this.world.fg(t.x, t.y))) this.breakTile(t.x, t.y)
             place(this.world, item, t.x, t.y)
             this.inv.takeFromSlot(this.inv.selected)
             playSound('move')
+            this.emitHud()
             this.stats.placed++
             this.sessionActions++
             this.addCounter('pw_placed', 1)
@@ -419,7 +470,7 @@ export class Game {
     for (const e of this.enemies) {
       e.update(dt, this.world, p.cx, p.cy)
       if (!p.dead && overlaps(e, p)) {
-        if (p.damage(e.def.dmg, e.cx)) {
+        if (p.damage(Math.max(1, e.def.dmg - this.inv.defense()), e.cx)) {
           this.hurtFlash = 0.5
           this.cam.shake = 5
           playSound('error')
@@ -462,7 +513,8 @@ export class Game {
         d.count = left
         return left > 0
       }
-      return d.age < 300
+      // items never despawn, so a full inventory cannot destroy anything
+      return true
     })
     this.particles.update(dt)
     this.hurtFlash = Math.max(0, this.hurtFlash - dt)
@@ -578,7 +630,10 @@ export class Game {
       const def = this.held ? ITEMS[this.held] : undefined
       if ((def?.place !== undefined || def?.wall !== undefined) && !this.input.mineHeld) {
         const pt = this.placeTarget()
-        if (pt) r.drawTarget(pt.x, pt.y, 0, true)
+        if (pt) {
+          if (def.place !== undefined) r.drawGhost(def.place, pt.x, pt.y)
+          r.drawTarget(pt.x, pt.y, 0, true)
+        }
         else if (this.selected) r.drawTarget(this.selected.x, this.selected.y, 0, false)
       } else if (mt) r.drawTarget(mt.x, mt.y, Math.max(0, this.mineProgress), Number.isFinite(miningTime(this.world.fg(mt.x, mt.y), this.held)) || mt.wall)
     }

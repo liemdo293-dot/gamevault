@@ -6,7 +6,7 @@ import { ITEMS } from '../systems/Items'
 import { CraftingUI } from './CraftingUI'
 import { ItemIcon, SlotView } from './ItemIcon'
 
-const KIND_LABEL = { block: 'Block', wall: 'Wand', tool: 'Werkzeug', weapon: 'Waffe', material: 'Material', consumable: 'Verbrauchsgegenstand' }
+const KIND_LABEL = { block: 'Block', wall: 'Wand', tool: 'Werkzeug', weapon: 'Waffe', armor: 'Ausrüstung', material: 'Material', consumable: 'Verbrauchsgegenstand' }
 
 /** Inventory with pointer-based drag & drop (touch and mouse) plus tap-to-swap. */
 export function InventoryUI({ game, tab, setTab, onClose }: { game: Game; tab: 'inv' | 'craft'; setTab: (t: 'inv' | 'craft') => void; onClose: () => void }) {
@@ -97,6 +97,8 @@ export function InventoryUI({ game, tab, setTab, onClose }: { game: Game; tab: '
                     {def.tool && <li>Abbaustufe {def.tool.tier} · Tempo ×{def.tool.speed}</li>}
                     {def.damage && <li>Schaden {def.damage}</li>}
                     {def.heal && <li>Heilt {def.heal} LP</li>}
+                    {def.defense && <li>Verteidigung {def.defense} (wirkt aus dem Inventar)</li>}
+                    {def.maxStack > 1 && <li>Stapelbar bis {def.maxStack}</li>}
                     <li>Anzahl: {info.count}</li>
                   </ul>
                 </>

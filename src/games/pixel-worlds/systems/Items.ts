@@ -1,6 +1,6 @@
 import { T } from '../world/Tiles'
 
-export type ItemKind = 'block' | 'wall' | 'tool' | 'weapon' | 'material' | 'consumable'
+export type ItemKind = 'block' | 'wall' | 'tool' | 'weapon' | 'armor' | 'material' | 'consumable'
 
 export interface ItemDef {
   id: string
@@ -9,7 +9,10 @@ export interface ItemDef {
   place?: number
   wall?: number
   maxStack: number
-  tool?: { type: 'pick' | 'axe'; tier: number; speed: number }
+  tool?: { type: 'pick' | 'axe' | 'hammer'; tier: number; speed: number }
+  /** damage reduction while carried (best armour + best shield count) */
+  defense?: number
+  armorSlot?: 'body' | 'shield'
   damage?: number
   range?: number
   heal?: number
@@ -22,6 +25,8 @@ const block = (id: string, name: string, place: number, desc?: string): ItemDef 
 const mat = (id: string, name: string, colors: [string, string], desc?: string): ItemDef => ({ id, name, kind: 'material', maxStack: 99, colors, desc })
 const pick = (id: string, name: string, tier: number, speed: number, colors: [string, string], damage: number): ItemDef => ({ id, name, kind: 'tool', maxStack: 1, tool: { type: 'pick', tier, speed }, colors, damage, range: 1.6 })
 const axe = (id: string, name: string, tier: number, speed: number, colors: [string, string], damage: number): ItemDef => ({ id, name, kind: 'tool', maxStack: 1, tool: { type: 'axe', tier, speed }, colors, damage, range: 1.6 })
+const hammer = (id: string, name: string, speed: number, colors: [string, string], damage: number, desc: string): ItemDef => ({ id, name, kind: 'tool', maxStack: 1, tool: { type: 'hammer', tier: 0, speed }, colors, damage, range: 1.8, desc })
+const wall = (id: string, name: string, w: number): ItemDef => ({ id, name, kind: 'wall', wall: w, maxStack: 99, desc: 'Hintergrundwand' })
 const sword = (id: string, name: string, damage: number, colors: [string, string], range = 2): ItemDef => ({ id, name, kind: 'weapon', maxStack: 1, damage, colors, range })
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
@@ -52,6 +57,57 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
     block('mushroom', 'Leuchtpilz', T.GLOWSHROOM, 'Zutat für Tränke'),
     { id: 'wall_planks', name: 'Holzwand', kind: 'wall', wall: T.W_PLANKS, maxStack: 99, desc: 'Hintergrundwand' },
     { id: 'wall_bricks', name: 'Ziegelwand', kind: 'wall', wall: T.W_BRICKS, maxStack: 99, desc: 'Hintergrundwand' },
+    // ---- content update 1: building materials ----
+    block('planks_dark', 'Dunkle Holzbretter', T.PLANKS_DARK, 'Edles, dunkles Holz'),
+    block('planks_light', 'Helle Holzbretter', T.PLANKS_LIGHT, 'Helles Birkenholz'),
+    block('oak_beam', 'Holzbalken', T.OAK_LOG, 'Massive Eichenstämme zum Bauen'),
+    block('stone_slab', 'Steinplatte', T.STONE_SLAB, 'Glatt geschliffene Steinplatten'),
+    block('marble', 'Marmor', T.MARBLE, 'Weißer Stein aus Marmoradern'),
+    block('sandstone_bricks', 'Sandsteinziegel', T.SANDSTONE_BRICKS, 'Wüstenbaustein'),
+    block('red_bricks', 'Ziegel', T.RED_BRICKS, 'Rote Ziegel aus gebranntem Lehm'),
+    block('dark_bricks', 'Dunkle Ziegel', T.DARK_BRICKS, 'Aus Tiefenstein gehauen'),
+    block('glass_block', 'Glasbausteine', T.GLASS_BLOCK, 'Durchsichtiger Baustein'),
+    block('glass_reinforced', 'Verstärktes Glas', T.GLASS_REINFORCED, 'Sehr robustes Glas'),
+    // decorative blocks
+    block('gold_block', 'Goldblock', T.GOLD_BLOCK, 'Glänzender Prunkblock'),
+    block('copper_block', 'Kupferblock', T.COPPER_BLOCK, 'Polierter Kupferblock'),
+    block('crystal_block', 'Kristallblock', T.CRYSTAL_BLOCK, 'Leuchtet schwach'),
+    block('amethyst_block', 'Amethystblock', T.AMETHYST_BLOCK, 'Violett schimmernd'),
+    block('glow_crystal', 'Leuchtender Kristall', T.GLOW_CRYSTAL, 'Starke Lichtquelle'),
+    block('shroom_blue', 'Blauer Pilzblock', T.SHROOM_BLUE, 'Leuchtet sanft blau'),
+    block('shroom_red', 'Roter Pilzblock', T.SHROOM_RED, 'Gepunkteter Pilzblock'),
+    block('bookshelf', 'Bücherregal', T.BOOKSHELF, 'Möbel'),
+    block('flower_box', 'Blumenkasten', T.FLOWER_BOX, 'Dekoration'),
+    block('deco_lantern', 'Metalllaterne', T.DECO_LANTERN, 'Dekorative Laterne, sehr hell'),
+    block('wood_table', 'Tisch', T.WOOD_TABLE, 'Möbel, man kann darauf stehen'),
+    block('shelf', 'Regal', T.SHELF, 'Wandregal, begehbar wie eine Plattform'),
+    block('chest', 'Truhe', T.CHEST, 'Möbelstück'),
+    block('display_case', 'Vitrine', T.DISPLAY_CASE, 'Möbel mit Glasfront'),
+    block('crystal_lamp', 'Kristalllampe', T.CRYSTAL_LAMP, 'Kühles, helles Licht'),
+    block('glass_lamp', 'Glaslampe', T.GLASS_LAMP, 'Warmes, helles Licht'),
+    block('shroom_lamp', 'Pilzlampe', T.SHROOM_LAMP, 'Sanftes blaues Licht'),
+    block('gold_chair', 'Goldener Stuhl', T.GOLD_CHAIR, 'Ein Thron für Baumeister'),
+    block('bright_torch', 'Verbesserte Fackel', T.BRIGHT_TORCH, 'Heller als eine normale Fackel'),
+    block('furnace', 'Schmelzofen', T.FURNACE, 'Schmilzt Erz zu Barren'),
+    block('clay', 'Lehm', T.CLAY, 'Wird zu Ziegeln gebrannt'),
+    block('red_mushroom', 'Roter Pilz', T.RED_MUSHROOM, 'Zutat für Tränke und Lampen'),
+    block('glow_flower', 'Leuchtblume', T.GLOW_FLOWER, 'Seltene leuchtende Pflanze'),
+    wall('wall_marble', 'Marmorwand', T.W_MARBLE),
+    wall('wall_red_bricks', 'Rote Ziegelwand', T.W_RED_BRICKS),
+    wall('wall_dark_planks', 'Dunkle Holzwand', T.W_DARK_PLANKS),
+    wall('wall_sandstone_bricks', 'Sandsteinziegelwand', T.W_SANDSTONE_BRICKS),
+    mat('copper_bar', 'Kupferbarren', ['#f09a5a', '#a85a2a'], 'Im Schmelzofen hergestellt'),
+    mat('iron_bar', 'Eisenbarren', ['#e6e2da', '#8f8a84'], 'Im Schmelzofen hergestellt'),
+    mat('gold_bar', 'Goldbarren', ['#ffe07a', '#c9952a'], 'Im Schmelzofen hergestellt'),
+    mat('cobalt', 'Kobalt', ['#5a8cff', '#2a3fa8'], 'Seltenes Erz aus tiefen Höhlen'),
+    mat('cobalt_bar', 'Kobaltbarren', ['#7aa6ff', '#2a3fa8'], 'Im Schmelzofen hergestellt'),
+    mat('crystal_core', 'Kristallkern', ['#9ff6ff', '#a86bff'], 'Pulsierende Energie'),
+    hammer('copper_hammer', 'Kupferhammer', 3, ['#e08a50', '#a85a2a'], 8, 'Entfernt Hintergrundwände sehr schnell'),
+    hammer('iron_hammer', 'Eisenhammer', 5, ['#e6e2da', '#9a958e'], 12, 'Entfernt Hintergrundwände blitzschnell'),
+    { id: 'iron_armor', name: 'Eisenrüstung', kind: 'armor', maxStack: 1, defense: 4, armorSlot: 'body', colors: ['#d6d0c8', '#8f8a84'], desc: 'Im Inventar: −4 Schaden pro Treffer' },
+    { id: 'crystal_shield', name: 'Kristallschild', kind: 'armor', maxStack: 1, defense: 3, armorSlot: 'shield', colors: ['#7ef0ff', '#a86bff'], desc: 'Im Inventar: −3 Schaden pro Treffer' },
+    sword('cobalt_sword', 'Kobaltklinge', 28, ['#7aa6ff', '#2a3fa8'], 2.3),
+    pick('cobalt_pick', 'Kobaltspitzhacke', 4, 4, ['#7aa6ff', '#2a3fa8'], 8),
     mat('wood', 'Holz', ['#9a6a3c', '#6b4426'], 'Aus Bäumen'),
     mat('shroomwood', 'Pilzholz', ['#e6dfcc', '#b8ae96']),
     mat('leaves', 'Blätter', ['#3dbb5a', '#2e8f45']),
@@ -79,8 +135,8 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
     sword('iron_sword', 'Eisenschwert', 22, ['#e6e2da', '#9a958e'], 2.2),
     sword('crystal_sword', 'Kristallklinge', 34, ['#7ef0ff', '#c58bff'], 2.5),
     { id: 'apple', name: 'Apfel', kind: 'consumable', maxStack: 99, heal: 15, colors: ['#ff4d4d', '#b8262f'], desc: 'Heilt 15 LP' },
-    { id: 'potion', name: 'Heiltrank', kind: 'consumable', maxStack: 20, heal: 50, colors: ['#ff5c8a', '#a77bff'], desc: 'Heilt 50 LP' },
-    { id: 'stew', name: 'Pilzeintopf', kind: 'consumable', maxStack: 20, heal: 30, colors: ['#c98a5a', '#5dd6ff'], desc: 'Heilt 30 LP' },
+    { id: 'potion', name: 'Heiltrank', kind: 'consumable', maxStack: 99, heal: 50, colors: ['#ff5c8a', '#a77bff'], desc: 'Heilt 50 LP' },
+    { id: 'stew', name: 'Pilzeintopf', kind: 'consumable', maxStack: 99, heal: 30, colors: ['#c98a5a', '#5dd6ff'], desc: 'Heilt 30 LP' },
   ] as ItemDef[]
   ).map((i) => [i.id, i]),
 )

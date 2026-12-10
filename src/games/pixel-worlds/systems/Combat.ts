@@ -1,7 +1,7 @@
 import { TILE } from '../constants'
 import { Enemy, type EnemyType } from '../entities/Enemy'
 import type { Player } from '../player/Player'
-import { T, tileDef } from '../world/Tiles'
+import { PLAYER_WALLS, T, tileDef } from '../world/Tiles'
 import type { World } from '../world/World'
 
 /** Picks a spawn type for a location (biome, depth and time of day dependent). */
@@ -34,7 +34,7 @@ export function trySpawn(world: World, player: Player, enemies: Enemy[], night: 
     if (world.fg(tx, ty) !== T.AIR || world.fg(tx, ty - 1) !== T.AIR) continue
     if (!tileDef(world.fg(tx, ty + 1)).solid) continue
     const bg = world.bg(tx, ty)
-    if (bg === T.W_PLANKS || bg === T.W_BRICKS) continue // never inside player buildings
+    if (PLAYER_WALLS.has(bg)) continue // never inside player buildings
     const type = chooseEnemy(world, tx, ty, night, rnd)
     if (!type) return null
     const e = new Enemy(type, tx * TILE + 2, (ty + 1) * TILE, world.biomeAt(tx, ty))

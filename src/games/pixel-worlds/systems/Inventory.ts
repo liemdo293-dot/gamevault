@@ -64,6 +64,45 @@ export class Inventory {
     return false
   }
 
+  /** Room check for crafting: ingredients are consumed first, which may free slots. */
+  canAddAfterRemoving(id: string, count: number, removed: { id: string; count: number }[]): boolean {
+    const def = ITEMS[id]
+    if (!def) return false
+    const sim = this.slots.map((s) => (s ? { ...s } : null))
+    for (const r of removed) {
+      let left = r.count
+      for (let i = sim.length - 1; i >= 0 && left > 0; i--) {
+        const s = sim[i]
+        if (s?.id === r.id) {
+          const n = Math.min(left, s.count)
+          s.count -= n
+          left -= n
+          if (s.count <= 0) sim[i] = null
+        }
+      }
+    }
+    let room = 0
+    for (const s of sim) {
+      if (!s) room += def.maxStack
+      else if (s.id === id) room += def.maxStack - s.count
+      if (room >= count) return true
+    }
+    return false
+  }
+
+  /** Best armour and best shield carried anywhere in the inventory. */
+  defense(): number {
+    let body = 0
+    let shield = 0
+    for (const s of this.slots) {
+      const d = s && ITEMS[s.id]
+      if (!d?.defense) continue
+      if (d.armorSlot === 'shield') shield = Math.max(shield, d.defense)
+      else body = Math.max(body, d.defense)
+    }
+    return body + shield
+  }
+
   remove(id: string, count = 1): boolean {
     if (this.count(id) < count) return false
     let left = count

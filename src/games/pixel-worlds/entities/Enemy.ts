@@ -15,11 +15,11 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyType, EnemyDef> = {
-  slime: { name: 'Schleimwesen', w: 14, h: 11, hp: 22, dmg: 8, speed: 70, drops: [{ id: 'gel', chance: 1, min: 1, max: 3 }] },
-  crawler: { name: 'Höhlenkrabbler', w: 18, h: 10, hp: 34, dmg: 12, speed: 85, drops: [{ id: 'fang', chance: 0.8, min: 1, max: 2 }] },
-  shade: { name: 'Nachtschatten', w: 12, h: 26, hp: 46, dmg: 15, speed: 55, drops: [{ id: 'essence', chance: 0.7, min: 1, max: 2 }] },
-  bat: { name: 'Höhlenflatterer', w: 14, h: 8, hp: 14, dmg: 7, speed: 95, drops: [{ id: 'wing', chance: 0.6, min: 1, max: 1 }] },
-  sporeling: { name: 'Sporenling', w: 10, h: 12, hp: 18, dmg: 6, speed: 60, drops: [{ id: 'mushroom', chance: 0.8, min: 1, max: 2 }] },
+  slime: { name: 'Schleimwesen', w: 14, h: 11, hp: 22, dmg: 8, speed: 70, drops: [{ id: 'gel', chance: 1, min: 1, max: 3 }, { id: 'apple', chance: 0.08, min: 1, max: 1 }] },
+  crawler: { name: 'Höhlenkrabbler', w: 18, h: 10, hp: 34, dmg: 12, speed: 85, drops: [{ id: 'fang', chance: 0.8, min: 1, max: 2 }, { id: 'iron', chance: 0.25, min: 1, max: 2 }, { id: 'cobalt', chance: 0.05, min: 1, max: 1 }] },
+  shade: { name: 'Nachtschatten', w: 12, h: 26, hp: 46, dmg: 15, speed: 55, drops: [{ id: 'essence', chance: 0.7, min: 1, max: 2 }, { id: 'amethyst', chance: 0.15, min: 1, max: 2 }, { id: 'crystal_core', chance: 0.03, min: 1, max: 1 }] },
+  bat: { name: 'Höhlenflatterer', w: 14, h: 8, hp: 14, dmg: 7, speed: 95, drops: [{ id: 'wing', chance: 0.6, min: 1, max: 1 }, { id: 'glow_flower', chance: 0.1, min: 1, max: 1 }] },
+  sporeling: { name: 'Sporenling', w: 10, h: 12, hp: 18, dmg: 6, speed: 60, drops: [{ id: 'mushroom', chance: 0.8, min: 1, max: 2 }, { id: 'red_mushroom', chance: 0.4, min: 1, max: 2 }] },
 }
 
 const SLIME_COLORS: Partial<Record<BiomeId, [string, string]>> = {

@@ -177,6 +177,16 @@ export class Renderer {
     }
   }
 
+  /** Semi-transparent preview of the block that would be placed. */
+  drawGhost(tile: number, tx: number, ty: number) {
+    const atlas = getAtlas()
+    const row = atlas.index.get(tile)
+    if (row === undefined) return
+    this.ctx.globalAlpha = 0.55
+    this.ctx.drawImage(atlas.canvas, 0, row * TILE, TILE, TILE, tx * TILE, ty * TILE, TILE, TILE)
+    this.ctx.globalAlpha = 1
+  }
+
   drawLighting(canvas: HTMLCanvasElement, x0: number, y0: number, w: number, h: number) {
     const ctx = this.ctx
     ctx.imageSmoothingEnabled = true
