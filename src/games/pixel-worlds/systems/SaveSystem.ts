@@ -27,6 +27,8 @@ export interface WorldSave {
   spawn: { x: number; y: number }
   inventory: (Slot | null)[]
   selected: number
+  /** player skin id (added in content update 1, missing in older saves) */
+  skin?: string
   chunks: Record<string, SavedChunk>
   explored: Uint8Array
   stats: WorldStats

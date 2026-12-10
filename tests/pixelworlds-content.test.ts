@@ -152,3 +152,12 @@ describe('content update: world generation', () => {
     for (const t of [T.TREASURE, T.CLAY, T.MARBLE, T.MINE_SUPPORT, T.W_MINE]) expect(seen.has(t), String(t)).toBe(true)
   })
 })
+
+describe('content update: skins', async () => {
+  const { SKINS, skinById } = await import('../src/games/pixel-worlds/player/Skins')
+  it('has unique skins and falls back to the adventurer for old saves', () => {
+    expect(new Set(SKINS.map((s) => s.id)).size).toBe(SKINS.length)
+    expect(skinById(undefined).id).toBe('adventurer')
+    expect(skinById('wizard').name).toBe('Zauberer')
+  })
+})

@@ -212,7 +212,7 @@ function GameView({ save, onExit }: { save: WorldSave; onExit: () => void }) {
         </>
       )}
       {g && (panel === 'inv' || panel === 'craft') && <InventoryUI game={g} tab={panel} setTab={(t) => setPanel(t)} onClose={() => setPanel(null)} />}
-      {g && panel === 'pause' && <PauseMenu worldName={save.name} onResume={() => setPanel(null)} onSave={() => g.persist()} onMap={() => setPanel('map')} onExit={() => void exit()} />}
+      {g && panel === 'pause' && <PauseMenu worldName={save.name} onResume={() => setPanel(null)} onSave={() => g.persist()} onMap={() => setPanel('map')} onExit={() => void exit()} skin={g.skin} onSkin={(id) => g.setSkin(id)} />}
       {g && panel === 'map' && <WorldMap game={g} onClose={() => setPanel(null)} />}
       {hint && !portrait && (
         <div className="absolute left-1/2 top-24 z-10 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-xl bg-black/75 p-3 text-xs text-white shadow-xl">
