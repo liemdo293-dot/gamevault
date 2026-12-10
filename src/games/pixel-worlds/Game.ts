@@ -82,6 +82,8 @@ export class Game {
   private hurtFlash = 0
   private renderT = 0
   sessionActions = 0
+  /** chosen player skin, saved with the world */
+  skin: string
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -96,6 +98,7 @@ export class Game {
     this.stats = { ...save.stats, biomes: [...save.stats.biomes], resources: [...save.stats.resources] }
     this.spawn = save.spawn
     this.playMs = save.playMs
+    this.skin = save.skin ?? 'adventurer'
     this.renderer = new Renderer(canvas)
     this.minimap = new Minimap(this.world)
     this.world.onTileChange = (x, y) => this.minimap.tileChanged(x, y)
@@ -276,6 +279,11 @@ export class Game {
     }
     playSound('error')
     return false
+  }
+
+  setSkin(id: string) {
+    this.skin = id
+    if (this.paused || !this.loop.running) this.render(0)
   }
 
   selectSlot(i: number) {
@@ -621,7 +629,7 @@ export class Game {
     const ctx = r.ctx
     for (const d of this.drops) d.draw(ctx)
     for (const e of this.enemies) e.draw(ctx)
-    if (!this.player.dead) drawPlayer(ctx, this.player, this.held)
+    if (!this.player.dead) drawPlayer(ctx, this.player, this.held, this.skin)
     this.particles.draw(ctx)
     r.drawLighting(this.lighting.canvas, this.lighting.x0, this.lighting.y0, this.lighting.w, this.lighting.h)
     // target marker (drawn above lighting so it is always visible)
@@ -655,6 +663,7 @@ export class Game {
       spawn: this.spawn,
       inventory: this.inv.slots.map((s) => (s ? { ...s } : null)),
       selected: this.inv.selected,
+      skin: this.skin,
       chunks: this.world.modifiedChunks(),
       explored: this.world.explored.slice(),
       stats: { ...this.stats, biomes: [...this.stats.biomes], resources: [...this.stats.resources] },
